@@ -63,7 +63,7 @@ class AccountMoveLine(models.Model):
     def _compute_x_meter_actual(self):
         for line in self:
             line.x_meter_actual = line.x_meter_new - line.x_meter_previous if line.x_is_metered else 0.0
-
+            
     @api.onchange('x_meter_new', 'x_meter_previous', 'product_id')
     def _onchange_x_meter_reading(self):
         for line in self:
