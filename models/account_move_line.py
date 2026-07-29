@@ -39,7 +39,7 @@ class AccountMoveLine(models.Model):
         help='Consumption for this period: New minus Previous.',
     )
 
-    @api.depends('product_id', 'move_id.partner_id', 'move_id.invoice_date', 'move_id.state')
+    @api.depends('product_id', 'move_id.partner_id', 'move_id.state')
     def _compute_x_meter_previous(self):
         for line in self:
             previous_reading = 0.0
@@ -49,12 +49,10 @@ class AccountMoveLine(models.Model):
                     ('move_id.move_type', '=', 'out_invoice'),
                     ('move_id.state', '=', 'posted'),
                     ('product_id', '=', line.product_id.id),
-                    ('id', '!=', line._origin.id),
+                    ('move_id', '!=', line.move_id.id),
                 ]
-                if line.move_id.invoice_date:
-                    domain.append(('move_id.invoice_date', '<', line.move_id.invoice_date))
                 previous_line = self.env['account.move.line'].search(
-                    domain, order='move_id.invoice_date desc, id desc', limit=1
+                    domain, order='create_date desc, id desc', limit=1
                 )
                 previous_reading = previous_line.x_meter_new if previous_line else 0.0
             line.x_meter_previous = previous_reading
@@ -62,8 +60,9 @@ class AccountMoveLine(models.Model):
     @api.depends('x_meter_new', 'x_meter_previous')
     def _compute_x_meter_actual(self):
         for line in self:
-            line.x_meter_actual = line.x_meter_new - line.x_meter_previous if line.x_is_metered else 0.0
-            
+            # Safe subtraction using (or 0.0) in case values are missing/None
+            line.x_meter_actual = ((line.x_meter_new or 0.0) - (line.x_meter_previous or 0.0)) if line.x_is_metered else 0.0
+
     @api.onchange('x_meter_new', 'x_meter_previous', 'product_id')
     def _onchange_x_meter_reading(self):
         for line in self:
@@ -73,7 +72,7 @@ class AccountMoveLine(models.Model):
     def _sync_quantity_from_meter(self):
         for line in self:
             if line.x_is_metered:
-                target_qty = line.x_meter_new - line.x_meter_previous
+                target_qty = (line.x_meter_new or 0.0) - (line.x_meter_previous or 0.0)
                 if line.quantity != target_qty:
                     line.with_context(x_skip_meter_sync=True).quantity = target_qty
 
