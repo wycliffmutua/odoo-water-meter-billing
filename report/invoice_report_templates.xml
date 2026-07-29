@@ -10,7 +10,7 @@
         </xpath>
 
         <!-- Body row: add the values for each invoice line, before Quantity -->
-        <xpath expr="//td[@name='account_invoice_line_quantity']" position="before">
+        <xpath expr="//td[@name='td_quantity']" position="before">
             <td name="account_invoice_line_meter_previous" class="text-end">
                 <span t-if="line.x_is_metered" t-field="line.x_meter_previous"/>
             </td>
